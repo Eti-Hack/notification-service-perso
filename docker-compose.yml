@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: notif-postgres
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notif
+      POSTGRES_PASSWORD: notif_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - notif_pgdata:/var/lib/postgresql/data
+  notification-service:
+    build: .
+    container_name: notif-service
+    ports:
+      - "8084:8084"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/notification_db
+      DB_USER: notif
+      DB_PASSWORD: notif_pass
+      KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      - postgres
+      - kafka
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: notif-kafka
+    ports:
+      - "29092:29092"      # port pour TON app (depuis IntelliJ / le PC hôte)
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    container_name: notif-kafka-ui
+    ports:
+      - "8085:8080"        # interface web pour publier tes faux événements
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
+
+volumes:
+  notif_pgdata:
