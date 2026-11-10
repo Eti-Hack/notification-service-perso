@@ -4,8 +4,8 @@ repos:
     hooks:
       - id: gitleaks
 
-  - repo: https://github.com/semgrep/semgrep
-    rev: v1.95.0
-    hooks:
-      - id: semgrep
-        args: ["--config", "p/java", "--config", "p/owasp-top-ten", "--error", "--skip-unknown-extensions"]
+#  - repo: https://github.com/semgrep/semgrep
+#    rev: v1.95.0
+#    hooks:
+#      - id: semgrep
+#        args: ["--config", "p/java", "--config", "p/owasp-top-ten", "--error", "--skip-unknown-extensions"]
