@@ -105,3 +105,25 @@ jobs:
       - name: Logs si échec
         if: failure()
         run: docker compose logs
+
+
+  # 7) Publier l'image sur DockerHub
+  publish-image:
+    runs-on: ubuntu-latest
+    needs: [ build-test, image-scan ]        # publie seulement si tests + scan OK
+    if: github.ref == 'refs/heads/main'      # seulement sur main
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Connexion à Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build + push de l'image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/notification-service:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/notification-service:${{ github.sha }}
