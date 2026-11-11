@@ -178,4 +178,12 @@ src/main/resources/db/migration   # scripts Flyway
 .github/workflows/devsecops.yml   # pipeline CI/CD DevSecOps
 Dockerfile · docker-compose.yml   # conteneurisation
 ```
+### Pipeline Jenkins (pour l'équipe)
 
+Un fichier `Jenkinsfile` équivalent est fourni à la racine du dépôt, en syntaxe déclarative,
+pour l'intégration au **pipeline Jenkins de l'équipe** (cf. System Design). Il reprend les mêmes
+étapes : Gitleaks, Semgrep (SAST), build + tests, Trivy (SCA + image), OWASP ZAP (DAST).
+
+> La CI **GitHub Actions** ci-dessus est la CI de ce dépôt (validation continue). Le **Jenkinsfile**
+> est le pipeline cible côté projet ; il construit et scanne l'image mais ne la publie pas (la
+> publication vers le registre de l'organisation est gérée par l'infrastructure d'équipe).
