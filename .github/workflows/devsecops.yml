@@ -102,6 +102,7 @@ jobs:
         with:
           target: 'http://localhost:8084'
           fail_action: false
+          allow_issue_writing: false
       - name: Logs si échec
         if: failure()
         run: docker compose logs
