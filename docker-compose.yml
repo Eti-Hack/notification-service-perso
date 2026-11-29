@@ -10,9 +10,15 @@ services:
       - "5432:5432"
     volumes:
       - notif_pgdata:/var/lib/postgresql/data
+    networks:
+      - default
+
   notification-service:
     build: .
     container_name: notif-service
+    # ports: exposé sur l'hôte pour le DEV (test direct, IntelliJ, démo standalone).
+    # En déploiement INTÉGRÉ/PROD, remplace ce bloc "ports" par "expose: [ \"8084\" ]"
+    # pour que le service ne soit joignable QUE par la gateway (ce qui rend le contrôle X-User-Id fiable).
     ports:
       - "8084:8084"
     environment:
@@ -23,12 +29,17 @@ services:
     depends_on:
       - postgres
       - kafka
+    networks:
+      default: {}
+      banking-network:
+        aliases:
+          - notification-service    # nom DNS attendu par la gateway
 
   kafka:
     image: apache/kafka:3.8.0
     container_name: notif-kafka
     ports:
-      - "29092:29092"      # port pour TON app (depuis IntelliJ / le PC hôte)
+      - "29092:29092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -42,17 +53,27 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    networks:
+      - default
 
   kafka-ui:
     image: kafbat/kafka-ui:latest
     container_name: notif-kafka-ui
     ports:
-      - "8085:8080"        # interface web pour publier tes faux événements
+      - "8085:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
     depends_on:
       - kafka
+    networks:
+      - default
 
 volumes:
   notif_pgdata:
+
+networks:
+  default: {}
+  banking-network:
+    external: true
+    name: banking-network-local
